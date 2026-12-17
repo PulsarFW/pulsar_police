@@ -228,4 +228,74 @@ function RegisterCommands()
 			},
 		}
 	)
+
+	plsr.Chat:RegisterCommand(
+		"rto",
+		function(source, args, rawCommand)
+			local message = rawCommand:sub(5):gsub("^%s+", "")
+			if #message <= 0 then
+				plsr.Chat.Send.System:Single(source, "You must provide a message to send")
+				return
+			end
+
+			local char = plsr.Fetch:CharacterSource(source)
+			if char == nil then
+				return
+			end
+
+			plsr.Chat.Send.Services:RTO(source, message)
+
+			local callsign = char:GetData("Callsign")
+			local label = string.format("%s %s | %s", char:GetData("First"), char:GetData("Last"), char:GetData("SID"))
+			if callsign ~= nil and tostring(callsign) ~= "" then
+				label = string.format("(%s) %s", callsign, label)
+			end
+			local description = string.format("%s - %s", label, message)
+
+			local coords = GetEntityCoords(GetPlayerPed(source))
+			local tpCoords = plsr.State:Player(source).tpLocation
+			if tpCoords ~= nil then
+				coords = vector3(tpCoords.x, tpCoords.y, tpCoords.z)
+			end
+
+			plsr.Callbacks:ClientCallback(source, "EmergencyAlerts:GetStreetName", coords, function(location)
+				plsr.EmergencyAlerts:Create(
+					"RTO",
+					"RTO Broadcast",
+					{ "police_alerts", "ems_alerts" },
+					location or false,
+					description,
+					false,
+					{
+						icon = 162,
+						size = 0.9,
+						color = 3,
+						duration = (60 * 5),
+					},
+					1
+				)
+			end)
+		end,
+		{
+			help = "Radio Text (Police / EMS / DOC)",
+			params = {
+				{
+					name = "Message",
+					help = "Message you want to send",
+				},
+			},
+		},
+		-1,
+		{
+			{
+				Id = "police",
+			},
+			{
+				Id = "ems",
+			},
+			{
+				Id = "prison",
+			},
+		}
+	)
 end
